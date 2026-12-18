@@ -67,6 +67,25 @@ public partial class BoxWindow : Window
         RootBorder.Background = new SolidColorBrush(Color.FromArgb(alpha, 30, 30, 30));
     }
 
+    /// <summary>
+    /// Raises the box above other application windows.
+    /// </summary>
+    public void BringToFront()
+    {
+        var helper = new WindowInteropHelper(this);
+        IntPtr hwnd = helper.Handle;
+
+        // Move to the top of the z-order and activate so it is visible above the foreground app.
+        NativeMethods.SetWindowPos(
+            hwnd,
+            NativeMethods.HWND_TOP,
+            0, 0, 0, 0,
+            NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE);
+
+        NativeMethods.BringWindowToTop(hwnd);
+        NativeMethods.SetForegroundWindow(hwnd);
+    }
+
     public void ApplyBoundsFromModel()
     {
         _suppressPersist = true;

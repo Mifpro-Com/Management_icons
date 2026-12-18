@@ -386,6 +386,44 @@ public sealed class BoxManager : IDisposable
         ScheduleSave();
     }
 
+    /// <summary>
+    /// Shows every box and raises it above other application windows (used by the global hotkey).
+    /// </summary>
+    public void ShowAndBringToFront()
+    {
+        BoxesVisible = true;
+        _config.BoxesVisible = true;
+
+        Log($"ShowAndBringToFront count={_windows.Count}");
+        foreach (var window in _windows.Values)
+        {
+            if (window.WindowState == WindowState.Minimized)
+            {
+                window.WindowState = WindowState.Normal;
+            }
+
+            window.Show();
+            window.BringToFront();
+            Log($"  box visible={window.IsVisible} state={window.WindowState} left={window.Left} top={window.Top} w={window.Width} h={window.Height}");
+        }
+
+        ScheduleSave();
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Path.GetTempPath(), "DesktopIconManager-hotkey.log"),
+                $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must never break the app.
+        }
+    }
+
     public void ApplyOpacity(double value)
     {
         _config.BoxOpacity = Math.Clamp(value, 0.25, 1.0);

@@ -12,6 +12,8 @@ public sealed class TrayService : IDisposable
     private readonly Action _openSettings;
     private readonly Action _exit;
     private NotifyIcon? _notifyIcon;
+    private ToolStripMenuItem? _showItem;
+    private ToolStripMenuItem? _hideItem;
 
     public TrayService(BoxManager boxManager, Action openSettings, Action exit)
     {
@@ -23,23 +25,82 @@ public sealed class TrayService : IDisposable
     public void Initialize()
     {
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Show Desktop Boxes", null, (_, _) => Safe(() => _boxManager.SetVisible(true)));
-        menu.Items.Add("Hide Desktop Boxes", null, (_, _) => Safe(() => _boxManager.SetVisible(false)));
+
+        _showItem = new ToolStripMenuItem("Show Desktop Boxes");
+        _showItem.Click += (_, _) => Safe(() =>
+        {
+            _boxManager.SetVisible(true);
+            UpdateChecks();
+        });
+
+        _hideItem = new ToolStripMenuItem("Hide Desktop Boxes");
+        _hideItem.Click += (_, _) => Safe(() =>
+        {
+            _boxManager.SetVisible(false);
+            UpdateChecks();
+        });
+
+        menu.Items.Add(_showItem);
+        menu.Items.Add(_hideItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("New Box", null, (_, _) => Safe(() => _boxManager.CreateBox()));
         menu.Items.Add("Settings...", null, (_, _) => Safe(_openSettings));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Safe(_exit));
 
+        // Refresh the checkmarks every time the menu is opened so it reflects the live state.
+        menu.Opening += (_, _) => UpdateChecks();
+
         _notifyIcon = new NotifyIcon
         {
-            Icon = SystemIcons.Application,
+            Icon = LoadAppIcon(),
             Text = "Desktop Icon Manager",
             Visible = true,
             ContextMenuStrip = menu
         };
 
-        _notifyIcon.DoubleClick += (_, _) => Safe(() => _boxManager.SetVisible(true));
+        _notifyIcon.DoubleClick += (_, _) => Safe(() =>
+        {
+            _boxManager.SetVisible(true);
+            UpdateChecks();
+        });
+
+        UpdateChecks();
+    }
+
+    private static Icon LoadAppIcon()
+    {
+        try
+        {
+            string? path = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(path))
+            {
+                Icon? icon = Icon.ExtractAssociatedIcon(path);
+                if (icon is not null)
+                {
+                    return icon;
+                }
+            }
+        }
+        catch
+        {
+            // Fall back to the default icon if extraction fails.
+        }
+
+        return SystemIcons.Application;
+    }
+
+    private void UpdateChecks()
+    {
+        if (_showItem is not null)
+        {
+            _showItem.Checked = _boxManager.BoxesVisible;
+        }
+
+        if (_hideItem is not null)
+        {
+            _hideItem.Checked = !_boxManager.BoxesVisible;
+        }
     }
 
     private static void Safe(Action action)

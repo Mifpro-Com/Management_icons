@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DesktopIconManager")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+98971f913984b1008115556ecbc983b0665336f5")]
 [assembly: System.Reflection.AssemblyProductAttribute("DesktopIconManager")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DesktopIconManager")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

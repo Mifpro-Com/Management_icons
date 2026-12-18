@@ -9,6 +9,12 @@
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>DesktopIconManager</AssemblyName>
     <RootNamespace>DesktopIconManager</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Desktop Icon Manager</Product>
+    <AssemblyTitle>Desktop Icon Manager</AssemblyTitle>
+    <Company>Desktop Icon Manager</Company>
+    <Description>Kelola shortcut, file, dan folder desktop dalam box berjudul.</Description>
   </PropertyGroup>
 
   <ItemGroup>

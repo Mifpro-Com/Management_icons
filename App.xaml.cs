@@ -44,7 +44,7 @@ public partial class App : Application
         _tray.Initialize();
 
         _hotkey = new HotkeyService();
-        _hotkey.Pressed += ToggleBoxes;
+        _hotkey.Pressed += ShowBoxes;
         if (!_hotkey.Register(NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT, 0x49))
         {
             MessageBox.Show(
@@ -60,14 +60,21 @@ public partial class App : Application
         }
     }
 
-    private void ToggleBoxes()
+    private void ShowBoxes()
     {
-        if (_boxManager is null)
+        try
         {
-            return;
+            System.IO.File.AppendAllText(
+                System.IO.Path.Combine(System.IO.Path.GetTempPath(), "DesktopIconManager-hotkey.log"),
+                $"{DateTime.Now:HH:mm:ss.fff} ShowBoxes fired{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must never break the app.
         }
 
-        _boxManager.SetVisible(!_boxManager.BoxesVisible);
+        // Bring the boxes to the front (and show them if hidden) when the hotkey is pressed.
+        _boxManager?.ShowAndBringToFront();
     }
 
     private void OpenSettings()

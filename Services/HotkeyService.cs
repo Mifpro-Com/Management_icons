@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Interop;
 using DesktopIconManager.Interop;
 
@@ -25,11 +27,11 @@ public sealed class HotkeyService : IDisposable
         {
             var parameters = new HwndSourceParameters("DesktopIconManagerHotkey")
             {
-                ParentWindow = new IntPtr(-3), // HWND_MESSAGE: message-only window
-                WindowStyle = 0,
-                ExtendedWindowStyle = 0,
-                Width = 0,
-                Height = 0
+                // A hidden top-level window reliably receives WM_HOTKEY from the dispatcher.
+                WindowStyle = unchecked((int)0x80000000), // WS_POPUP
+                ExtendedWindowStyle = NativeMethods.WS_EX_TOOLWINDOW,
+                Width = 1,
+                Height = 1
             };
 
             _source = new HwndSource(parameters);
@@ -38,6 +40,7 @@ public sealed class HotkeyService : IDisposable
 
         Unregister();
         _registered = NativeMethods.RegisterHotKey(_source.Handle, HotkeyId, modifiers, virtualKey);
+        Log($"Register hwnd={_source.Handle} mods={modifiers} vk={virtualKey} ok={_registered} err={Marshal.GetLastWin32Error()}");
         return _registered;
     }
 
@@ -45,6 +48,7 @@ public sealed class HotkeyService : IDisposable
     {
         if (msg == NativeMethods.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
         {
+            Log("WM_HOTKEY received");
             Pressed?.Invoke();
             handled = true;
         }
@@ -70,6 +74,20 @@ public sealed class HotkeyService : IDisposable
             _source.RemoveHook(WndProc);
             _source.Dispose();
             _source = null;
+        }
+    }
+
+    private static void Log(string message)
+    {
+        try
+        {
+            File.AppendAllText(
+                Path.Combine(Path.GetTempPath(), "DesktopIconManager-hotkey.log"),
+                $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}");
+        }
+        catch
+        {
+            // Logging must never break the app.
         }
     }
 }
