@@ -16,6 +16,7 @@ public partial class SettingsWindow : Window
         _config = config;
         _manager = manager;
 
+        VersionText.Text = $"v{AppVersion.Current}";
         StartupCheck.IsChecked = StartupService.IsEnabled();
         OpacitySlider.Value = config.BoxOpacity;
         ConfigPathText.Text = $"Config: {new ConfigService().ConfigFilePath}";

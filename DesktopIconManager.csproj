@@ -10,7 +10,9 @@
     <AssemblyName>DesktopIconManager</AssemblyName>
     <RootNamespace>DesktopIconManager</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <Version>1.0.2</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AutoIncrementVersion Condition="'$(AutoIncrementVersion)' == ''">true</AutoIncrementVersion>
     <Product>Desktop Icon Manager</Product>
     <AssemblyTitle>Desktop Icon Manager</AssemblyTitle>
     <Company>Desktop Icon Manager</Company>
@@ -18,8 +20,62 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Resource Include="app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Remove="System.Windows.Forms" />
     <Using Remove="System.Drawing" />
   </ItemGroup>
+
+  <UsingTask TaskName="BumpPatchVersionTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectFile ParameterType="System.String" Required="true" />
+      <NewVersion ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+        var content = File.ReadAllText(ProjectFile);
+        var match = Regex.Match(content, @"<Version>(\d+)\.(\d+)\.(\d+)</Version>");
+        if (!match.Success)
+        {
+            NewVersion = "1.0.0";
+            return true;
+        }
+        int major = int.Parse(match.Groups[1].Value);
+        int minor = int.Parse(match.Groups[2].Value);
+        int patch = int.Parse(match.Groups[3].Value) + 1;
+        NewVersion = $"{major}.{minor}.{patch}";
+        var updated = Regex.Replace(content, @"<Version>\d+\.\d+\.\d+</Version>", $"<Version>{NewVersion}</Version>", RegexOptions.None);
+        if (updated != content)
+        {
+            File.WriteAllText(ProjectFile, updated);
+        }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="IncrementAppVersion"
+          BeforeTargets="BeforeBuild;GetAssemblyVersion"
+          Condition="'$(AutoIncrementVersion)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(BuildingProject)' == 'true' and '$(MSBuildProjectFile)' == 'DesktopIconManager.csproj' and '$(_VersionBumped)' != 'true'">
+    <BumpPatchVersionTask ProjectFile="$(MSBuildProjectFullPath)">
+      <Output TaskParameter="NewVersion" PropertyName="NextAppVersion" />
+    </BumpPatchVersionTask>
+    <PropertyGroup>
+      <_VersionBumped>true</_VersionBumped>
+      <Version>$(NextAppVersion)</Version>
+      <VersionPrefix>$(NextAppVersion)</VersionPrefix>
+      <PackageVersion>$(NextAppVersion)</PackageVersion>
+      <AssemblyVersion>$(NextAppVersion).0</AssemblyVersion>
+      <FileVersion>$(NextAppVersion).0</FileVersion>
+      <InformationalVersion>$(NextAppVersion)</InformationalVersion>
+    </PropertyGroup>
+    <Message Importance="High" Text="App version incremented to $(NextAppVersion)" />
+  </Target>
 
 </Project>

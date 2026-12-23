@@ -14,8 +14,11 @@ dotnet publish (Join-Path $root "DesktopIconManager.csproj") `
     -p:EnableCompressionInSingleFile=true `
     -o $publishDir
 
+$publishedExe = Join-Path $publishDir "DesktopIconManager.exe"
+$appVersion = ((Get-Item $publishedExe).VersionInfo.ProductVersion -replace '\+.*$', '').Trim()
+
 Write-Host "== Salin exe ke folder installer =="
-Copy-Item (Join-Path $publishDir "DesktopIconManager.exe") (Join-Path $installerDir "DesktopIconManager.exe") -Force
+Copy-Item $publishedExe (Join-Path $installerDir "DesktopIconManager.exe") -Force
 
 Write-Host "== Buat ZIP installer =="
 $zip = Join-Path $root "DesktopIconManager-Setup.zip"
@@ -31,8 +34,8 @@ Write-Host "== Buat config SFX =="
 $config = Join-Path $root "sfx-config.txt"
 $configText = @"
 ;!@Install@!UTF-8!
-Title="Desktop Icon Manager Setup"
-BeginPrompt="Instal Desktop Icon Manager sekarang?"
+Title="Desktop Icon Manager v$appVersion Setup"
+BeginPrompt="Instal Desktop Icon Manager v$appVersion sekarang?"
 RunProgram="Setup.bat"
 ;!@InstallEnd@!
 "@
@@ -56,6 +59,6 @@ Remove-Item $archive -Force
 Remove-Item $config -Force
 
 Write-Host ""
-Write-Host "Selesai:" -ForegroundColor Green
+Write-Host "Selesai (v$appVersion):" -ForegroundColor Green
 Write-Host "  EXE : $output"
 Write-Host "  ZIP : $zip"

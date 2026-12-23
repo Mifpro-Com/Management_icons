@@ -26,6 +26,11 @@ public sealed class TrayService : IDisposable
     {
         var menu = new ContextMenuStrip();
 
+        var versionHeader = new ToolStripMenuItem($"Desktop Icon Manager v{AppVersion.Current}")
+        {
+            Enabled = false
+        };
+
         _showItem = new ToolStripMenuItem("Show Desktop Boxes");
         _showItem.Click += (_, _) => Safe(() =>
         {
@@ -40,6 +45,8 @@ public sealed class TrayService : IDisposable
             UpdateChecks();
         });
 
+        menu.Items.Add(versionHeader);
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_showItem);
         menu.Items.Add(_hideItem);
         menu.Items.Add(new ToolStripSeparator());
@@ -54,7 +61,7 @@ public sealed class TrayService : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = LoadAppIcon(),
-            Text = "Desktop Icon Manager",
+            Text = $"Desktop Icon Manager v{AppVersion.Current}",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -70,6 +77,20 @@ public sealed class TrayService : IDisposable
 
     private static Icon LoadAppIcon()
     {
+        try
+        {
+            var streamInfo = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/app.ico"));
+            if (streamInfo is not null)
+            {
+                using var stream = streamInfo.Stream;
+                return new Icon(stream, SystemInformation.SmallIconSize);
+            }
+        }
+        catch
+        {
+            // Fall back to executable icon if embedded resource stream fails.
+        }
+
         try
         {
             string? path = Environment.ProcessPath;

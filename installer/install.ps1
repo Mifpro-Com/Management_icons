@@ -17,6 +17,11 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 $exe = Join-Path $InstallDir "DesktopIconManager.exe"
 Copy-Item $source $exe -Force
 
+$appVersion = ((Get-Item $exe).VersionInfo.ProductVersion -replace '\+.*$', '').Trim()
+if ([string]::IsNullOrWhiteSpace($appVersion)) {
+    $appVersion = "1.0.0"
+}
+
 # Salin uninstaller ke folder instalasi.
 $uninstallSource = Join-Path $PSScriptRoot "uninstall.ps1"
 if (Test-Path $uninstallSource) {
@@ -48,7 +53,7 @@ $sc2.Save()
 $uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\DesktopIconManager"
 New-Item -Path $uninstallKey -Force | Out-Null
 Set-ItemProperty -Path $uninstallKey -Name "DisplayName" -Value "Desktop Icon Manager"
-Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value "1.0.0"
+Set-ItemProperty -Path $uninstallKey -Name "DisplayVersion" -Value $appVersion
 Set-ItemProperty -Path $uninstallKey -Name "Publisher" -Value "Desktop Icon Manager"
 Set-ItemProperty -Path $uninstallKey -Name "DisplayIcon" -Value $exe
 Set-ItemProperty -Path $uninstallKey -Name "InstallLocation" -Value $InstallDir
@@ -57,7 +62,7 @@ Set-ItemProperty -Path $uninstallKey -Name "NoModify" -Value 1 -Type DWord
 Set-ItemProperty -Path $uninstallKey -Name "NoRepair" -Value 1 -Type DWord
 
 Write-Host ""
-Write-Host "Desktop Icon Manager berhasil diinstal." -ForegroundColor Green
+Write-Host "Desktop Icon Manager v$appVersion berhasil diinstal." -ForegroundColor Green
 Write-Host "Lokasi: $InstallDir"
 Write-Host "Shortcut dibuat di Start Menu dan Desktop."
 Write-Host ""
